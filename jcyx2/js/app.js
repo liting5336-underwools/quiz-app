@@ -799,10 +799,28 @@
       $('#feedbackIcon').textContent = correct ? '✓' : '✕';
       $('#feedbackTitle').textContent = correct ? '回答正确' : (isSkipped ? '已显示答案' : '回答错误');
       $('#feedbackSub').textContent = `正确答案：${LETTERS[q.answer]}．${q.options[q.answer]}`;
-      const body = q.explanation
-        ? `<div>${esc(q.explanation)}</div>`
-        : `<div><span class="tag">考点</span>${esc(q.chapterShort || q.chapterTitle)}。可在「知识点」页复习本章的完整考点。</div>`;
-      $('#feedbackBody').innerHTML = body;
+      const answerText = `${LETTERS[q.answer]}．${q.options[q.answer]}`;
+      const k = KNOWLEDGE[q.chapterId];
+      const bullets = [];
+      if (k && k.highYield) bullets.push(k.highYield);
+      if (k && k.sections) {
+        k.sections.slice(0, 1).forEach(sec => {
+          (sec.items || []).slice(0, 3).forEach(item => bullets.push(item));
+        });
+      }
+      const why = q.explanation
+        ? q.explanation
+        : correct
+          ? `你选对了。本题答案为「${answerText}」，属于「${q.chapterShort || q.chapterTitle}」的常考点。`
+          : `本题正确答案是「${answerText}」。你选的是「${answer >= 0 ? LETTERS[answer] + '．' + q.options[answer] : '未作答'}」，先对照下方考点，再回看题目。`;
+      const knowledgeHtml = bullets.length
+        ? `<div class="exp-know">
+            <b>本题知识点 · ${esc(q.chapterShort || q.chapterTitle)}</b>
+            <ul>${bullets.slice(0, 6).map(item => `<li>${item}</li>`).join('')}</ul>
+            <button class="exp-link" onclick="switchView('knowledge')">打开本章完整知识点 →</button>
+          </div>`
+        : `<button class="exp-link" onclick="switchView('knowledge')">打开本章知识点 →</button>`;
+      $('#feedbackBody').innerHTML = `<div class="exp-why"><b>解析</b><p>${esc(why)}</p></div>${knowledgeHtml}`;
       $('#showAnswerBtn').style.display = 'none';
     } else {
       feedback.hidden = true;
