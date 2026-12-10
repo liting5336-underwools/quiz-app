@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>基础医学概论（二）· 刷题室</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#" onclick="goHome(event)">
+    <span class="brand-mark">基</span>
+    <span class="brand-copy">
+      <b>基础医学概论（二）</b>
+      <small>刷题室 · QUIZ LAB</small>
+    </span>
+  </a>
+
+  <nav class="main-nav" id="mainNav">
+    <button data-mode="chapter" class="active">章节练习</button>
+    <button data-mode="all">全题库</button>
+    <button data-mode="wrong">错题重刷 <em id="navWrongCount">0</em></button>
+    <button data-mode="bookmark">收藏夹</button>
+    <button data-view="knowledge">知识点</button>
+  </nav>
+
+  <div class="top-actions">
+    <button class="icon-btn" id="searchBtn" title="搜索题目" aria-label="搜索题目">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+    </button>
+    <button class="icon-btn" id="themeBtn" title="切换深色模式" aria-label="切换深色模式">◐</button>
+    <button class="icon-btn gear-btn" id="settingsBtn" title="设置与数据" aria-label="设置与数据">⚙</button>
+    <button class="avatar-btn" onclick="openSettings()" title="学习数据">S</button>
+  </div>
+</header>
+
+<main class="app" id="quizView">
+  <aside class="sidebar" id="sidebar">
+    <section class="panel">
+      <div class="panel-kicker">SUBJECT</div>
+      <div class="subject-tabs" id="subjectTabs"></div>
+      <div class="chapter-list" id="chapterList"></div>
+    </section>
+
+    <section class="panel progress-panel">
+      <div class="panel-head">
+        <div>
+          <div class="panel-kicker">YOUR PROGRESS</div>
+          <h3>学习进度</h3>
+        </div>
+        <div class="progress-ring" id="progressRing"><span id="progressPct">0%</span></div>
+      </div>
+      <div class="stat-grid">
+        <div class="stat"><b id="statAnswered">0</b><span>已答题</span></div>
+        <div class="stat"><b id="statAccuracy">—</b><span>正确率</span></div>
+        <div class="stat"><b id="statWrong">0</b><span>错题</span></div>
+        <div class="stat"><b id="statBookmark">0</b><span>收藏</span></div>
+      </div>
+      <div class="progress-bar"><i id="progressBar"></i></div>
+      <p class="muted tiny" id="progressHint">从任意一章开始，进度会自动保存在本机。</p>
+    </section>
+
+    <section class="panel data-panel">
+      <div class="panel-kicker">TOOLS</div>
+      <button class="tool-btn" onclick="resetChapter()"><span>↺</span> 重置本章进度</button>
+      <button class="tool-btn" onclick="clearWrong()"><span>⌫</span> 清空错题本</button>
+      <button class="tool-btn" onclick="exportData()"><span>↧</span> 导出学习数据</button>
+      <button class="tool-btn" onclick="document.getElementById('importFile').click()"><span>↥</span> 导入学习数据</button>
+      <input type="file" id="importFile" accept="application/json" hidden>
+      <button class="tool-btn danger" onclick="resetAll()"><span>⟲</span> 重置全部进度</button>
+    </section>
+
+    <div class="local-note">
+      <b>本地保存</b>
+      <p>答题记录、错题和收藏都只保存在浏览器 localStorage，不上传服务器。清除缓存或换浏览器会丢失，建议定期导出备份。</p>
+    </div>
+  </aside>
+
+  <section class="content">
+    <section class="hero" id="hero">
+      <div class="hero-copy">
+        <div class="hero-kicker">PATHOLOGY · MICROBIOLOGY · FINAL REVIEW</div>
+        <h1>把书上的题，<br><em>刷成肌肉记忆。</em></h1>
+        <p>按章节练习、全题库乱序、错题重刷、收藏夹。答错的题自动进入错题本，答对后移出。所有进度存在本机。</p>
+        <div class="hero-actions">
+          <button class="btn-primary" id="heroStart">开始刷题 <span>→</span></button>
+          <button class="btn-ghost" onclick="switchView('knowledge')">先看知识点</button>
+        </div>
+      </div>
+      <div class="hero-aside">
+        <div class="hero-stat">
+          <b id="heroTotal">0</b>
+          <span>题可刷</span>
+        </div>
+        <div class="hero-stat">
+          <b id="heroChapters">0</b>
+          <span>个章节</span>
+        </div>
+        <div class="hero-stat">
+          <b id="heroDone">0</b>
+          <span>已作答</span>
+        </div>
+        <div class="hero-stamp">基概<br>（二）</div>
+      </div>
+    </section>
+
+    <section class="mode-bar">
+      <div class="mode-left">
+        <div class="mode-kicker" id="modeKicker">CHAPTER PRACTICE</div>
+        <h2 id="modeTitle">选择章节开始</h2>
+        <p id="modeSub">从左侧选择章节，或直接开始全题库乱序。</p>
+      </div>
+      <div class="mode-controls">
+        <label class="select-wrap">
+          <span>顺序</span>
+          <select id="orderSelect">
+            <option value="seq">按题号</option>
+            <option value="random">随机打乱</option>
+          </select>
+        </label>
+        <div class="segmented" id="scoringToggle">
+          <button data-scoring="instant" class="active">即时判分</button>
+          <button data-scoring="batch">整组判分</button>
+        </div>
+        <button class="btn-outline" onclick="restartSession()">重新开始</button>
+        <button class="btn-primary small" id="submitAllBtn" onclick="submitBatch()" hidden>提交本组</button>
+      </div>
+    </section>
+
+    <section class="question-shell" id="questionShell">
+      <div class="empty-state" id="emptyState">
+        <div class="empty-illustration">✎</div>
+        <h3>准备好就开始</h3>
+        <p>选择题库和模式，第一题会出现在这里。</p>
+        <button class="btn-primary" onclick="startMode('chapter')">开始本章</button>
+      </div>
+
+      <article class="question-card" id="questionCard" hidden>
+        <div class="q-top">
+          <div class="q-meta">
+            <span class="q-index" id="qIndex">01 / 30</span>
+            <span class="q-chapter" id="qChapter">第十六章</span>
+            <span class="q-type" id="qType">单选题</span>
+          </div>
+          <div class="q-tools">
+            <button class="ghost-icon" id="bookmarkBtn" title="收藏本题">☆</button>
+            <button class="ghost-icon" id="showAnswerBtn" title="不会，显示答案">?</button>
+          </div>
+        </div>
+
+        <div class="q-original" id="qOriginal">原题 1</div>
+        <h2 class="q-stem" id="qStem"></h2>
+        <div class="options" id="optionList"></div>
+
+        <div class="q-feedback" id="qFeedback" hidden>
+          <div class="feedback-head">
+            <span class="feedback-icon" id="feedbackIcon">✓</span>
+            <div>
+              <b id="feedbackTitle">回答正确</b>
+              <p id="feedbackSub">正确答案：B</p>
+            </div>
+          </div>
+          <div class="feedback-body" id="feedbackBody"></div>
+          <div class="feedback-actions">
+            <button class="btn-primary small" onclick="goNext()">下一题 →</button>
+            <button class="btn-ghost small" onclick="switchView('knowledge')">看本章知识点</button>
+          </div>
+        </div>
+
+        <div class="q-footer">
+          <button class="nav-btn" onclick="goPrev()">← 上一题</button>
+          <div class="q-footer-center">
+            <span class="kbd-hint"><kbd>1</kbd>–<kbd>5</kbd> 选答案 · <kbd>↵</kbd> 下一题 · <kbd>B</kbd> 收藏</span>
+          </div>
+          <button class="nav-btn primary" onclick="goNext()">下一题 →</button>
+        </div>
+      </article>
+    </section>
+
+    <section class="batch-result" id="batchResult" hidden>
+      <div class="batch-score"><b id="batchScore">0</b><span>/ 100</span></div>
+      <div class="batch-copy">
+        <h3>本组判分完成</h3>
+        <p id="batchDetail">答对 0 题，答错 0 题，未答 0 题。</p>
+      </div>
+      <div class="batch-actions">
+        <button class="btn-outline" onclick="restartSession()">再刷一遍</button>
+        <button class="btn-primary" onclick="startMode('wrong')">只刷错题</button>
+      </div>
+    </section>
+
+    <section class="answer-sheet-panel">
+      <div class="sheet-head">
+        <div>
+          <div class="mode-kicker">ANSWER SHEET</div>
+          <h3>答题卡</h3>
+        </div>
+        <div class="sheet-legend">
+          <span><i class="dot current"></i>当前</span>
+          <span><i class="dot correct"></i>正确</span>
+          <span><i class="dot wrong"></i>错误</span>
+          <span><i class="dot unanswered"></i>未答</span>
+          <span><i class="dot bookmarked"></i>收藏</span>
+        </div>
+      </div>
+      <div class="answer-sheet" id="answerSheet"></div>
+    </section>
+
+    <footer class="page-foot">
+      <span>基础医学概论（二）· 刷题室</span>
+      <span>题目整理自课程题库 · 仅用于个人复习</span>
+    </footer>
+  </section>
+</main>
+
+<main class="knowledge-view" id="knowledgeView" hidden>
+  <header class="knowledge-head">
+    <div>
+      <div class="hero-kicker">KNOWLEDGE MAP</div>
+      <h1>知识点</h1>
+      <p>按章节把高频考点压缩成可快速复述的卡片。看完可以直接跳回本章刷题。</p>
+    </div>
+    <button class="btn-ghost" onclick="switchView('quiz')">← 回到刷题</button>
+  </header>
+  <div class="knowledge-layout">
+    <aside class="knowledge-side panel">
+      <div class="panel-kicker">CHAPTERS</div>
+      <div id="knowledgeChapterList"></div>
+    </aside>
+    <article class="knowledge-article panel" id="knowledgeArticle"></article>
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal-overlay" id="modal" hidden>
+  <div class="modal-box">
+    <div class="modal-head">
+      <div>
+        <div class="panel-kicker">SETTINGS</div>
+        <h2>设置与数据</h2>
+      </div>
+      <button class="ghost-icon" onclick="closeModal()">✕</button>
+    </div>
+    <div class="settings-list">
+      <label class="setting-row">
+        <span><b>深色模式</b><small>适合夜间复习</small></span>
+        <input type="checkbox" id="settingDark">
+      </label>
+      <label class="setting-row">
+        <span><b>自动下一题</b><small>答对后 0.8 秒自动跳转</small></span>
+        <input type="checkbox" id="settingAutoNext">
+      </label>
+      <label class="setting-row">
+        <span><b>随机选项顺序</b><small>每次开始新一组时打乱 A–E 顺序</small></span>
+        <input type="checkbox" id="settingShuffle">
+      </label>
+    </div>
+    <div class="modal-note">
+      <b>题库说明</b>
+      <p id="bankNote">题库加载中…</p>
+    </div>
+    <div class="modal-note">
+      <b>数据说明</b>
+      <p>所有数据保存在浏览器 localStorage。清除站点数据、无痕模式或更换设备会导致记录丢失。</p>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-outline" onclick="exportData()">导出数据</button>
+      <button class="btn-danger" onclick="resetAll()">重置全部</button>
+      <button class="btn-primary" onclick="closeModal()">完成</button>
+    </div>
+  </div>
+</div>
+
+<div class="search-overlay" id="searchOverlay" hidden>
+  <div class="search-panel">
+    <div class="search-head">
+      <input id="searchInput" placeholder="搜索题干、选项或章节…" autocomplete="off">
+      <button class="ghost-icon" onclick="closeSearch()">✕</button>
+    </div>
+    <div class="search-results" id="searchResults"></div>
+  </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/knowledge.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
